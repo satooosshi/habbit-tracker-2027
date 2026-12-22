@@ -6,29 +6,145 @@
   <title>Road to 2027 — Habit, Islam, AI Jurnal, Otak &amp; Grooming</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+    :root {
+      --background: #000000;
+      --foreground: #f5f5f7;
+      --card: #1c1c1e;
+      --content: #242426;
+      --border: rgba(255, 255, 255, 0.1);
+      --card-border: #38383a;
+      --primary: #0a84ff;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #8e8e93;
+      --link: #0a84ff;
+      --success: #30d158;
+      --error: #ff453a;
+      --chart-1: #0a84ff;
+      --chart-2: #ff9f0a;
+      --chart-3: #30d158;
+      --chart-4: #bf5af2;
+      --chart-5: #ff375f;
+      --chart-6: #64d2ff;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Segoe UI", sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      color-scheme: dark;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --background: #f2f2f7;
+      --foreground: #1c1c1e;
+      --card: #ffffff;
+      --content: #f2f2f7;
+      --border: rgba(60, 60, 67, 0.14);
+      --card-border: #d1d1d6;
+      --primary: #007aff;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #6c6c70;
+      --link: #007aff;
+      --success: #248a3d;
+      --error: #d70015;
+      --chart-1: #007aff;
+      --chart-2: #c93400;
+      --chart-3: #248a3d;
+      --chart-4: #8944ab;
+      --chart-5: #d70015;
+      --chart-6: #0071a4;
+    }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       overflow-x: hidden;
     }
+    body {
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--foreground);
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn {
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
+    .tab-btn:active, button:active, label[for]:active { transform: scale(0.96); }
     .check-pop {
-      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease;
     }
     .check-pop:active { transform: scale(0.96); }
     .card-surface {
       background-color: var(--card);
       border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.2s ease, transform 0.18s ease;
     }
     .subtle-surface {
       background-color: var(--content);
       border: 1px solid var(--card-border);
+      transition: background-color 0.28s ease, border-color 0.28s ease, color 0.2s ease;
+    }
+    header.sticky {
+      background: color-mix(in srgb, var(--background) 78%, transparent);
+      border-color: var(--border);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+    }
+    .card-surface:hover {
+      border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button, [role="button"], label[for] {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    input, select, textarea {
+      color-scheme: inherit;
+    }
+    input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+    select, textarea {
+      background-color: var(--content);
+      border-color: var(--card-border);
+      border-radius: 0.875rem;
+      transition: background-color 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="checkbox"] { accent-color: var(--primary); }
+    input[type="range"] { accent-color: var(--primary); }
+    .theme-switch {
+      width: 48px;
+      height: 28px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--content);
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+      flex: 0 0 auto;
+    }
+    .theme-switch[aria-checked="true"] { background: var(--primary); border-color: transparent; }
+    .theme-switch-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transform: translateX(0);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .theme-switch[aria-checked="true"] .theme-switch-knob { transform: translateX(20px); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
     .arabic-text {
       font-family: "Traditional Arabic", "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif;
@@ -59,6 +175,11 @@
       outline-offset: 2px;
     }
   </style>
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('road2027_theme') === 'light' ? 'light' : 'dark';
+    } catch (e) { console.warn(e); }
+  </script>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
 
@@ -78,6 +199,9 @@
 
         <!-- Live Clock + Hijri + Countdown + Streak -->
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button id="theme-toggle" class="theme-switch" type="button" role="switch" aria-label="Gunakan mode terang" aria-checked="false" title="Ganti tema">
+            <span class="theme-switch-knob"></span>
+          </button>
           <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-semibold tabular-nums flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-[var(--success)]"></span>
             <span id="header-live-date">—</span>
@@ -3122,6 +3246,21 @@
         clearTimeout(resetTimer); resetArmed = false; this.textContent = 'Reset Data';
         localStorage.removeItem(STORAGE_KEY); state = getDefaultState(); activeDate = toDateKey(new Date()); renderAll(); showToast('Semua data direset');
       };
+
+      const themeToggle = document.getElementById('theme-toggle');
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        const isLight = theme === 'light';
+        themeToggle.setAttribute('aria-checked', String(isLight));
+        themeToggle.setAttribute('aria-label', isLight ? 'Gunakan mode gelap' : 'Gunakan mode terang');
+        themeToggle.title = isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang';
+        try { localStorage.setItem('road2027_theme', theme); } catch (e) { console.warn(e); }
+        window.dispatchEvent(new Event('themechange'));
+      }
+      themeToggle.addEventListener('click', () => {
+        applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      });
+      applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
       window.addEventListener('resize', () => {
         if (activeTab === 'sleep-screen') drawScreenTimeChart();
