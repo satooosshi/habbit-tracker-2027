@@ -212,7 +212,7 @@
           <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums hidden sm:flex items-center gap-1">
             <span id="countdown-text">Menuju 2027</span>
           </div>
-          <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums flex items-center gap-1" title="Streak harian (min. 60% habit selesai)">
+          <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums flex items-center gap-1" title="Streak Sholat 5 Waktu">
             <span aria-hidden="true">🔥</span>
             <span id="header-streak">0 hr</span>
           </div>
@@ -299,6 +299,47 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Prayer streak -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div id="streak-flame-wrap" class="w-12 h-12 rounded-2xl subtle-surface flex items-center justify-center">
+              <svg id="streak-flame" viewBox="0 0 24 24" class="w-7 h-7" aria-hidden="true">
+                <path d="M12.1 2.2c.2 3.2-1.6 4.7-3.1 6.3-1.6 1.6-2.7 3.2-2.7 5.7a5.7 5.7 0 0 0 11.4 0c0-3.8-2.6-7.6-5.6-12Zm-.2 17.2a2.8 2.8 0 0 1-2.8-2.8c0-1.4.7-2.4 1.6-3.4.6-.6 1.2-1.3 1.5-2.3 1.5 1.8 2.5 3.8 2.5 5.7a2.8 2.8 0 0 1-2.8 2.8Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-sm font-bold">Streak Sholat 5 Waktu</h3>
+                <span id="streak-count" class="text-xl font-bold tabular-nums">0 hari</span>
+              </div>
+              <p id="streak-status" class="text-xs text-[var(--muted-foreground)]">Selesaikan kelima sholat hari ini untuk menjaga api.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="restore-quota" class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums">3/3 Restore tersisa</span>
+            <button id="restore-streak-btn" type="button" class="px-3 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed" disabled>Pulihkan Streak</button>
+          </div>
+        </div>
+        <p id="restore-hint" class="text-xs text-[var(--muted-foreground)] mt-3">Pemulihan tersedia jika tepat 1 sholat terlewat, streak sebelumnya aktif, dan minimal 80% habit lain selesai.</p>
+      </div>
+
+      <!-- Discipline persona and share card -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-[var(--link)]">Analisis konsistensi</p>
+            <h3 class="text-base font-bold mt-1">Sifat &amp; Karakter Kamu</h3>
+            <p id="persona-summary" class="text-sm text-[var(--muted-foreground)] mt-1">Catat sholat dan habit harian untuk melihat pola disiplinmu.</p>
+          </div>
+          <button id="persona-share-btn" type="button" class="px-3 py-2 rounded-xl subtle-surface text-xs font-semibold hover:bg-[var(--card)]">Download / Share Story (9:16)</button>
+        </div>
+        <div id="persona-match" class="subtle-surface rounded-xl p-3 mt-4">
+          <div id="persona-name" class="text-sm font-bold">Belum ada cukup data</div>
+          <p id="persona-reason" class="text-xs text-[var(--muted-foreground)] mt-1">Analisis akan membandingkan konsistensi sholat dan penyelesaian habit non-sholat selama 7 hari terakhir.</p>
         </div>
       </div>
 
@@ -1697,6 +1738,7 @@
           aiPrefs: ['Di rumah stok protein utama baru telur ayam', 'Target naik BB 55→65 kg sambil lari pagi'],
           aiFeedbackWeights: {},
           savedQuotes: [],
+          streakRestoreUses: 0,
           grooming: {
             occasion: 'kampus', build: 'slim', skin: 'sawo',
             hairCond: 'tipis_lepek', hairStyle: 'natural',
@@ -1725,6 +1767,7 @@
             aiPrefs: Array.isArray(p.aiPrefs) ? p.aiPrefs : def.aiPrefs,
             aiFeedbackWeights: p.aiFeedbackWeights || {},
             savedQuotes: Array.isArray(p.savedQuotes) ? p.savedQuotes : [],
+            streakRestoreUses: Math.floor(Math.min(3, Math.max(0, Number(p.streakRestoreUses) || 0))),
             grooming: { ...def.grooming, ...(p.grooming || {}), checks: (p.grooming && p.grooming.checks) || {} }
           };
         } catch {
@@ -1767,6 +1810,7 @@
         d.engPillars = d.engPillars || {};
         d.journal = d.journal || { mood: 3, good: '', challenge: '', gratitude: '', tomorrow: '', savedAt: null, aiReport: null };
         d.math = d.math || { extraCount: 0, answers: {} };
+        d.streakRestored = !!d.streakRestored;
         return d;
       }
 
@@ -1828,14 +1872,74 @@
       }
 
       function calcStreak() {
+        const today = toDateKey(new Date());
+        let cursor = isStreakDayComplete(today) ? today : shiftDateKey(today, -1);
         let streak = 0;
-        let cursor = toDateKey(new Date());
-        if (calcDayCompletion(cursor).pct < 60) cursor = shiftDateKey(cursor, -1);
-        for (let i = 0; i < 365; i++) {
-          if (calcDayCompletion(cursor).pct >= 60) { streak++; cursor = shiftDateKey(cursor, -1); }
-          else break;
+        for (let i = 0; i < 365 && isStreakDayComplete(cursor); i++) {
+          streak++;
+          cursor = shiftDateKey(cursor, -1);
         }
         return streak;
+      }
+
+      function isStreakDayComplete(key) {
+        const day = state.days[key];
+        return !!day && (!!day.streakRestored || SHOLAT_ITEMS.every(s => day.sholat && day.sholat[s.id]));
+      }
+
+      function findRestorableDay() {
+        if (state.streakRestoreUses >= 3) return null;
+        const targetKey = shiftDateKey(toDateKey(new Date()), -1);
+        const day = state.days[targetKey];
+        if (!day || day.streakRestored) return null;
+        const sholatDone = SHOLAT_ITEMS.filter(s => day.sholat && day.sholat[s.id]).length;
+        const otherDone = CORE_HABITS.filter(h => day.habits && day.habits[h.id]).length;
+        if (sholatDone !== SHOLAT_ITEMS.length - 1 || otherDone < Math.ceil(CORE_HABITS.length * 0.8)) return null;
+        let priorStreak = 0;
+        let cursor = shiftDateKey(targetKey, -1);
+        while (priorStreak < 365 && isStreakDayComplete(cursor)) {
+          priorStreak++;
+          cursor = shiftDateKey(cursor, -1);
+        }
+        return priorStreak > 0 ? targetKey : null;
+      }
+
+      function analyzeDiscipline() {
+        const today = toDateKey(new Date());
+        const dates = Array.from({ length: 7 }, (_, i) => shiftDateKey(today, i - 6));
+        const recorded = dates.filter(key => {
+          const d = state.days[key];
+          return d && (
+            SHOLAT_ITEMS.some(s => d.sholat && d.sholat[s.id]) ||
+            CORE_HABITS.some(h => d.habits && d.habits[h.id])
+          );
+        });
+        if (!recorded.length) return null;
+        const totalPrayers = dates.length * SHOLAT_ITEMS.length;
+        const totalHabits = dates.length * CORE_HABITS.length;
+        let prayers = 0, habits = 0, learning = 0, movement = 0, planning = 0;
+        dates.forEach(key => {
+          const d = state.days[key] || {};
+          prayers += SHOLAT_ITEMS.filter(s => d.sholat && d.sholat[s.id]).length;
+          habits += CORE_HABITS.filter(h => d.habits && d.habits[h.id]).length;
+          learning += Number(!!d.habits?.english) + Number(!!d.habits?.math_ok);
+          movement += Number(!!d.habits?.run) + Number(!!d.habits?.sleep_ok);
+          planning += Number(!!d.habits?.journal_ok) + Number(!!d.habits?.screen_ok);
+        });
+        const prayerRate = prayers / totalPrayers;
+        const habitRate = habits / totalHabits;
+        const learningRate = learning / (recorded.length * 2);
+        const movementRate = movement / (recorded.length * 2);
+        const planningRate = planning / (recorded.length * 2);
+        const personas = [
+          { name: 'Albert Einstein', field: 'Ilmuwan & pemikir', score: prayerRate * 0.35 + learningRate * 0.65, reason: `Pola belajar dan latihan logikamu tercatat ${Math.round(learningRate * 100)}% konsisten. Rasa ingin tahu yang dijaga lewat English dan matematika membuat pola belajarmu dekat dengan persona ilmuwan.` },
+          { name: 'Nikola Tesla', field: 'Penemu & insinyur', score: learningRate * 0.45 + movementRate * 0.35 + habitRate * 0.2, reason: `Konsistensi belajar (${Math.round(learningRate * 100)}%) dan rutinitas fisik/istirahat (${Math.round(movementRate * 100)}%) menunjukkan pola fokus dan eksperimen yang terstruktur.` },
+          { name: 'Warren Buffett', field: 'Investor & pengusaha', score: planningRate * 0.5 + habitRate * 0.3 + prayerRate * 0.2, reason: `Kebiasaan refleksi dan pengelolaan distraksi tercatat ${Math.round(planningRate * 100)}%. Pola terencana dan konsisten ini paling menonjol di datamu.` },
+          { name: 'Elon Musk', field: 'Insinyur & pengusaha', score: movementRate * 0.35 + learningRate * 0.35 + habitRate * 0.3, reason: `Belajar, bergerak, dan menyelesaikan habit berjalan beriringan (${Math.round(habitRate * 100)}% habit selesai). Ini mencerminkan pola eksekusi lintas bidang.` },
+          { name: 'Marcus Aurelius', field: 'Pemikir & pemimpin', score: prayerRate * 0.5 + planningRate * 0.25 + habitRate * 0.25, reason: `Konsistensi sholat ${Math.round(prayerRate * 100)}% berpadu dengan refleksi dan habit harian. Pola ini menunjukkan disiplin batin serta evaluasi diri.` }
+        ];
+        const match = personas.reduce((best, item) => item.score > best.score ? item : best, personas[0]);
+        return { ...match, prayerRate, habitRate, recordedDays: recorded.length };
       }
 
       // Daily Math Generator (seeded by date + index + difficulty)
@@ -2222,6 +2326,61 @@
         update2027Countdown();
       }
 
+      function renderStreakAndPersona() {
+        const streak = calcStreak();
+        const flame = document.getElementById('streak-flame');
+        const flameWrap = document.getElementById('streak-flame-wrap');
+        const flameTiers = [
+          { min: 100, color: '#64d2ff', glow: '0 0 24px rgba(100, 210, 255, .75)' },
+          { min: 30, color: '#bf5af2', glow: '0 0 20px rgba(191, 90, 242, .55)' },
+          { min: 7, color: '#ff453a', glow: '0 0 16px rgba(255, 69, 58, .45)' },
+          { min: 1, color: '#ff9f0a', glow: '0 0 14px rgba(255, 159, 10, .4)' },
+          { min: 0, color: '#636366', glow: 'none' }
+        ];
+        const tier = flameTiers.find(item => streak >= item.min);
+        flame.style.color = tier.color;
+        flameWrap.style.boxShadow = tier.glow;
+        document.getElementById('streak-count').textContent = `${streak} hari`;
+
+        const todayKey = toDateKey(new Date());
+        const today = state.days[todayKey];
+        const todayPrayerCount = today ? SHOLAT_ITEMS.filter(s => today.sholat && today.sholat[s.id]).length : 0;
+        const restoreKey = findRestorableDay();
+        const restoreBtn = document.getElementById('restore-streak-btn');
+        const remaining = Math.max(0, 3 - state.streakRestoreUses);
+        document.getElementById('restore-quota').textContent = `${remaining}/3 Restore tersisa`;
+        restoreBtn.disabled = !restoreKey;
+        const restoreHint = document.getElementById('restore-hint');
+        if (remaining === 0) {
+          restoreHint.textContent = 'Kuota pemulihan habis. Bangun kembali streak dari 0 dengan menyelesaikan kelima sholat setiap hari.';
+        } else if (restoreKey) {
+          restoreHint.textContent = `Kemarin tepat 1 sholat terlewat dan ${CORE_HABITS.filter(h => state.days[restoreKey].habits?.[h.id]).length}/9 habit lain selesai. Pulihkan sebelum streak terputus.`;
+        } else {
+          restoreHint.textContent = 'Pemulihan hanya tersedia untuk kemarin jika tepat 1 sholat terlewat, streak sebelumnya aktif, dan minimal 8/9 habit lain selesai.';
+        }
+        const status = document.getElementById('streak-status');
+        if (today && today.streakRestored) status.textContent = 'Streak hari ini dipulihkan; jaga kelima sholat untuk menyalakan api secara penuh.';
+        else if (todayPrayerCount === 5) status.textContent = 'Alhamdulillah, kelima sholat hari ini lengkap!';
+        else if (streak > 0) status.textContent = `Selesaikan kelima sholat hari ini untuk melanjutkan streak ${streak} hari.`;
+        else status.textContent = `${todayPrayerCount}/5 sholat hari ini · api menyala setelah kelimanya selesai.`;
+
+        const result = analyzeDiscipline();
+        const shareBtn = document.getElementById('persona-share-btn');
+        if (!result) {
+          document.getElementById('persona-summary').textContent = 'Belum ada catatan 7 hari terakhir. Mulai centang sholat dan habit agar analisis karakter berdasarkan pola nyata.';
+          document.getElementById('persona-name').textContent = 'Belum ada cukup data';
+          document.getElementById('persona-reason').textContent = 'Analisis akan membandingkan konsistensi sholat dan penyelesaian habit non-sholat selama 7 hari terakhir.';
+          shareBtn.disabled = true;
+          shareBtn.classList.add('opacity-40', 'cursor-not-allowed');
+        } else {
+          document.getElementById('persona-summary').textContent = `Dianalisis dari ${result.recordedDays} hari tercatat dalam 7 hari terakhir · Sholat ${Math.round(result.prayerRate * 100)}% · Habit lain ${Math.round(result.habitRate * 100)}%.`;
+          document.getElementById('persona-name').textContent = `Kecocokan persona: ${result.name} · ${result.field}`;
+          document.getElementById('persona-reason').textContent = result.reason;
+          shareBtn.disabled = false;
+          shareBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
+      }
+
       function renderToday() {
         const day = getDay();
         const m = calcMetrics();
@@ -2248,6 +2407,7 @@
         document.getElementById('today-motivation-sm').textContent = mot;
         document.getElementById('today-count').textContent = `${comp.done} dari ${comp.total} habit inti selesai · mulai dari sekarang biar 2027 melesat.`;
         document.getElementById('today-count-sm').textContent = `${comp.done} dari ${comp.total} habit`;
+        renderStreakAndPersona();
 
         const mathCount = getMathDoneCount(day);
         document.getElementById('kpi-sholat').textContent = `${comp.sholatDone}/5`;
@@ -3036,6 +3196,104 @@
         else if (activeTab === 'progress') renderProgress();
       }
 
+      function createPersonaStory(result, streak) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+        bg.addColorStop(0, '#111114');
+        bg.addColorStop(0.55, '#08080a');
+        bg.addColorStop(1, '#17171b');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        const glow = ctx.createRadialGradient(540, 440, 30, 540, 440, 450);
+        glow.addColorStop(0, 'rgba(10,132,255,.25)');
+        glow.addColorStop(1, 'rgba(10,132,255,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 1080, 950);
+
+        ctx.save();
+        ctx.fillStyle = '#d7d7dc';
+        ctx.shadowColor = 'rgba(255,255,255,.22)';
+        ctx.shadowBlur = 34;
+        ctx.beginPath();
+        ctx.ellipse(540, 410, 128, 158, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(540, 710, 300, 225, 0, Math.PI, Math.PI * 2);
+        ctx.lineTo(840, 840);
+        ctx.lineTo(240, 840);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#f5f5f7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 58px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(result.name, 540, 940, 900);
+
+        ctx.fillStyle = '#c7c7cc';
+        ctx.font = '400 34px -apple-system, BlinkMacSystemFont, sans-serif';
+        const words = result.reason.split(/\s+/);
+        const lines = [];
+        let line = '';
+        words.forEach(word => {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > 860 && line) {
+            lines.push(line);
+            line = word;
+          } else line = test;
+        });
+        if (line) lines.push(line);
+        lines.slice(0, 7).forEach((text, index) => ctx.fillText(text, 540, 1060 + index * 52, 900));
+
+        const streakTier = [
+          { min: 100, color: '#64d2ff' },
+          { min: 30, color: '#bf5af2' },
+          { min: 7, color: '#ff453a' },
+          { min: 1, color: '#ff9f0a' },
+          { min: 0, color: '#8e8e93' }
+        ].find(tier => streak >= tier.min);
+        ctx.fillStyle = streakTier.color;
+        ctx.shadowColor = streakTier.color;
+        ctx.shadowBlur = streak > 0 ? 24 : 0;
+        ctx.font = '700 76px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(`🔥 ${streak} hari`, 540, 1640);
+        ctx.shadowBlur = 0;
+        const data = atob(canvas.toDataURL('image/png').split(',')[1]);
+        const bytes = new Uint8Array(data.length);
+        for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+        return new Blob([bytes], { type: 'image/png' });
+      }
+
+      async function sharePersonaStory() {
+        const result = analyzeDiscipline();
+        if (!result) { showToast('Belum ada data untuk membuat kartu karakter'); return; }
+        const blob = createPersonaStory(result, calcStreak());
+        if (!blob) { showToast('Kartu Story gagal dibuat di browser ini'); return; }
+        const file = new File([blob], 'sifat-karakter-story.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file] });
+          } catch (error) {
+            if (error.name === 'AbortError') showToast('Berbagi dibatalkan');
+            else showToast('Kartu berhasil dibuat, tetapi tidak dapat dibagikan');
+          }
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = file.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Kartu Story 9:16 diunduh');
+      }
+
       // ==================== EVENTS ====================
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => switchTab(el.dataset.goto)));
@@ -3052,6 +3310,20 @@
         saveState(); renderAll();
         showToast(allDone ? 'Centang sholat direset' : 'Alhamdulillah, 5 waktu lengkap!');
       };
+
+      document.getElementById('restore-streak-btn').onclick = () => {
+        const targetKey = findRestorableDay();
+        if (!targetKey || state.streakRestoreUses >= 3) {
+          showToast('Syarat pemulihan streak belum terpenuhi');
+          return;
+        }
+        state.days[targetKey].streakRestored = true;
+        state.streakRestoreUses++;
+        saveState();
+        renderAll();
+        showToast('Streak berhasil dipulihkan!');
+      };
+      document.getElementById('persona-share-btn').onclick = sharePersonaStory;
 
       // Hilal offset
       document.getElementById('hilal-minus').onclick = () => { state.hilalOffset = Math.max(-2, state.hilalOffset - 1); selectedHijriMonth = getHijriParts(new Date(), state.hilalOffset).month; saveState(); renderAll(); };
