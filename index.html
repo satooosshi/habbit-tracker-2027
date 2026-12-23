@@ -68,6 +68,7 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn {
       transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      min-height: 44px;
     }
     .tab-btn:active, button:active, label[for]:active { transform: scale(0.96); }
     .check-pop {
@@ -90,6 +91,25 @@
       border-color: var(--border);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       backdrop-filter: blur(24px) saturate(180%);
+    }
+    .app-dialog {
+      width: min(100% - 1.5rem, 34rem);
+      max-height: min(88dvh, 48rem);
+      padding: 0;
+      color: var(--foreground);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+      overflow: auto;
+    }
+    .app-dialog::backdrop {
+      background: rgba(0, 0, 0, .52);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+    @media (max-width: 420px) {
+      .header-live-date { max-width: 7.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
     .card-surface:hover {
       border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
@@ -116,18 +136,31 @@
     input[type="range"] { accent-color: var(--primary); }
     .theme-switch {
       width: 48px;
-      height: 28px;
-      padding: 3px;
-      border: 1px solid var(--border);
+      height: 44px;
+      padding: 0;
+      border: 0;
       border-radius: 999px;
-      background: var(--content);
+      background: transparent;
+      position: relative;
       display: inline-flex;
       align-items: center;
       cursor: pointer;
-      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+      justify-content: flex-start;
+      transition: transform 0.15s ease;
       flex: 0 0 auto;
     }
-    .theme-switch[aria-checked="true"] { background: var(--primary); border-color: transparent; }
+    .theme-switch::before {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--content);
+      transform: translateY(-50%);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .theme-switch[aria-checked="true"]::before { background: var(--primary); border-color: transparent; }
     .theme-switch-knob {
       width: 20px;
       height: 20px;
@@ -136,8 +169,11 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
       transform: translateX(0);
       transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      position: relative;
+      z-index: 1;
     }
     .theme-switch[aria-checked="true"] .theme-switch-knob { transform: translateX(20px); }
+    #open-settings-btn, #header-hijri-pill, #header-streak-btn { min-height: 44px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -186,7 +222,7 @@
   <!-- Sticky Header with Real-Time Clock & Date -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
     <div class="max-w-6xl mx-auto px-3 sm:px-5 pt-2.5 pb-0">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+      <div class="flex items-center justify-between gap-2 pb-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 font-bold text-sm">
             27
@@ -197,26 +233,30 @@
           </div>
         </div>
 
-        <!-- Live Clock + Hijri + Countdown + Streak -->
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
           <button id="theme-toggle" class="theme-switch" type="button" role="switch" aria-label="Gunakan mode terang" aria-checked="false" title="Ganti tema">
             <span class="theme-switch-knob"></span>
           </button>
-          <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-semibold tabular-nums flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-[var(--success)]"></span>
-            <span id="header-live-date">—</span>
-            <span class="text-[var(--muted-foreground)]">·</span>
-            <span id="header-live-time" class="text-[var(--link)]">--:--:--</span>
-          </div>
-          <button data-goto="islam" class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium cursor-pointer hover:bg-[var(--card)]" id="header-hijri-pill" title="Buka Kalender Islam">—</button>
-          <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums hidden sm:flex items-center gap-1">
-            <span id="countdown-text">Menuju 2027</span>
-          </div>
-          <div class="px-2.5 py-1 rounded-full subtle-surface text-xs font-medium tabular-nums flex items-center gap-1" title="Streak Sholat 5 Waktu">
-            <span aria-hidden="true">🔥</span>
-            <span id="header-streak">0 hr</span>
-          </div>
+          <button id="open-settings-btn" type="button" class="w-10 h-10 rounded-xl subtle-surface flex items-center justify-center cursor-pointer hover:bg-[var(--card)]" aria-label="Pengaturan dan akun" title="Pengaturan & Akun">
+            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/><path d="M19 4v5m-2.5-2.5h5"/></svg>
+          </button>
         </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 pb-2 min-w-0">
+        <div class="px-2.5 py-1.5 rounded-full subtle-surface text-xs font-semibold tabular-nums flex items-center gap-1.5 min-w-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span>
+          <span id="header-live-date" class="header-live-date">—</span>
+          <span class="text-[var(--muted-foreground)]">·</span>
+          <span id="header-live-time" class="text-[var(--link)] whitespace-nowrap">--:--:--</span>
+        </div>
+        <button data-goto="islam" class="px-2.5 py-1.5 rounded-full subtle-surface text-xs font-medium cursor-pointer hover:bg-[var(--card)] max-w-full truncate" id="header-hijri-pill" title="Buka Kalender Islam">—</button>
+        <div class="px-2.5 py-1.5 rounded-full subtle-surface text-xs font-medium tabular-nums hidden sm:flex items-center gap-1">
+          <span id="countdown-text">Menuju 2027</span>
+        </div>
+        <button id="header-streak-btn" type="button" class="px-2.5 py-1.5 rounded-full subtle-surface text-xs font-semibold tabular-nums flex items-center gap-1 cursor-pointer hover:bg-[var(--card)]" title="Buka Detail Streak & Kartu Karakter" aria-haspopup="dialog">
+          <span aria-hidden="true">🔥</span><span id="header-streak">0 hr</span>
+        </button>
       </div>
 
       <!-- Navigation Tabs -->
@@ -232,6 +272,63 @@
       </nav>
     </div>
   </header>
+
+  <dialog id="streak-dialog" class="app-dialog">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div><p class="text-xs uppercase tracking-wider text-[var(--link)] font-semibold">Pencapaianmu</p><h2 class="text-xl font-bold mt-1">Detail Streak &amp; Kartu Karakter</h2></div>
+        <button type="button" data-close-dialog="streak-dialog" class="w-10 h-10 rounded-xl subtle-surface text-xl flex items-center justify-center" aria-label="Tutup">×</button>
+      </div>
+      <div class="subtle-surface rounded-2xl p-4 flex items-center gap-4">
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl bg-[var(--card)]" id="streak-dialog-flame" aria-hidden="true">🔥</div>
+        <div class="min-w-0 flex-1"><div class="flex items-baseline justify-between gap-2"><h3 class="font-bold">Streak Sholat 5 Waktu</h3><span id="streak-dialog-count" class="font-bold text-lg tabular-nums">0 hari</span></div><p id="streak-dialog-status" class="text-xs text-[var(--muted-foreground)] mt-1"></p><p id="streak-dialog-level" class="text-xs font-semibold text-[var(--link)] mt-2"></p></div>
+      </div>
+      <div class="card-surface rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold">Kartu Karakter</h3><span class="text-xs text-[var(--muted-foreground)]">berdasarkan konsistensimu</span></div>
+        <div id="streak-persona-name" class="font-semibold">Mulai catat kebiasaanmu</div>
+        <p id="streak-persona-reason" class="text-xs text-[var(--muted-foreground)] leading-relaxed">Kartu akan menampilkan tokoh yang paling cocok dengan pola sholat dan habit-mu.</p>
+        <button id="streak-share-btn" type="button" class="w-full min-h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold">Bagikan ke Media Sosial</button>
+      </div>
+      <div class="text-xs text-[var(--muted-foreground)] px-1">Kuota pemulihan streak: <strong id="streak-dialog-quota" class="text-[var(--foreground)]">3 dari 3 tersisa</strong>. Kuota ini hanya ditampilkan di aplikasi, tidak ikut masuk ke kartu yang dibagikan.</div>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="app-dialog">
+    <div class="p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div><p class="text-xs uppercase tracking-wider text-[var(--link)] font-semibold">Preferensi</p><h2 class="text-xl font-bold mt-1">Pengaturan &amp; Akun</h2></div>
+        <button type="button" data-close-dialog="settings-dialog" class="w-10 h-10 rounded-xl subtle-surface text-xl flex items-center justify-center" aria-label="Tutup">×</button>
+      </div>
+      <section class="space-y-3">
+        <div><h3 class="text-sm font-bold">Akun &amp; sinkronisasi cloud</h3><p class="text-xs text-[var(--muted-foreground)] mt-1">Status: <span class="font-semibold">Mode lokal — data tersimpan di browser ini</span></p></div>
+        <div class="subtle-surface rounded-xl p-3 text-xs leading-relaxed text-[var(--muted-foreground)]">Login email/Google dan sinkronisasi lintas perangkat memerlukan proyek Firebase atau Supabase milik aplikasi. Belum ada konfigurasi backend pada versi ini, jadi data tidak dikirim ke layanan pihak ketiga dan tidak akan tersinkron otomatis.</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="email-account-btn" class="min-h-11 px-3 rounded-xl subtle-surface text-sm font-semibold">Login / Daftar Email</button>
+          <button type="button" id="google-account-btn" class="min-h-11 px-3 rounded-xl subtle-surface text-sm font-semibold">Lanjutkan dengan Google</button>
+        </div>
+        <p id="account-notice" class="text-xs text-[var(--muted-foreground)]" aria-live="polite"></p>
+      </section>
+      <section class="space-y-3">
+        <div><h3 class="text-sm font-bold">Profil Fisik &amp; Target</h3><p class="text-xs text-[var(--muted-foreground)] mt-1">Perubahan disimpan otomatis di perangkat ini.</p></div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-xs text-[var(--muted-foreground)]">Berat badan (kg)<input id="settings-weight" type="number" min="30" max="150" step="0.1" class="mt-1 w-full min-h-11 px-3 text-sm text-[var(--foreground)]" /></label>
+          <label class="text-xs text-[var(--muted-foreground)]">Tinggi badan (cm)<input id="settings-height" type="number" min="120" max="230" step="1" class="mt-1 w-full min-h-11 px-3 text-sm text-[var(--foreground)]" /></label>
+          <label class="text-xs text-[var(--muted-foreground)]">Target berat (kg)<input id="settings-target-weight" type="number" min="40" max="150" step="0.1" class="mt-1 w-full min-h-11 px-3 text-sm text-[var(--foreground)]" /></label>
+          <label class="text-xs text-[var(--muted-foreground)]">Tahun target<input id="settings-target-year" type="number" min="2027" max="2100" step="1" class="mt-1 w-full min-h-11 px-3 text-sm text-[var(--foreground)]" /></label>
+        </div>
+      </section>
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-3"><div><h3 class="text-sm font-bold">Tampilan</h3><p class="text-xs text-[var(--muted-foreground)] mt-1">Mode terang atau gelap</p></div><button id="settings-theme-toggle" class="theme-switch" type="button" role="switch" aria-label="Gunakan mode terang" aria-checked="false"><span class="theme-switch-knob"></span></button></div>
+      </section>
+      <section class="space-y-3">
+        <div><h3 class="text-sm font-bold">Backup &amp; Restore</h3><p class="text-xs text-[var(--muted-foreground)] mt-1">Cadangan JSON lokal jika belum menggunakan sinkronisasi cloud.</p></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="settings-export-btn" class="min-h-11 rounded-xl subtle-surface text-sm font-semibold">Export JSON</button>
+          <label for="import-input" class="min-h-11 rounded-xl subtle-surface text-sm font-semibold flex items-center justify-center cursor-pointer">Import JSON</label>
+        </div>
+      </section>
+    </div>
+  </dialog>
 
   <main class="max-w-6xl mx-auto px-3 sm:px-5 py-4 pb-12 space-y-4">
 
@@ -1727,7 +1824,7 @@
       function getDefaultState() {
         const todayKey = toDateKey(new Date());
         return {
-          profile: { weight: 55, height: 173, targetWeight: 65, age: 20, sex: 'male' },
+          profile: { weight: 55, height: 173, targetWeight: 65, targetYear: 2027, age: 20, sex: 'male' },
           days: {},
           weights: [{ date: todayKey, weight: 55.0 }],
           runs: [],
@@ -2209,18 +2306,19 @@
 
       function update2027Countdown() {
         const now = new Date();
-        const target = new Date(2027, 0, 1, 0, 0, 0);
+        const targetYear = Math.max(2027, Number(state.profile.targetYear) || 2027);
+        const target = new Date(targetYear, 0, 1, 0, 0, 0);
         const diffMs = target - now;
         const el = document.getElementById('countdown-text');
         const phase = document.getElementById('phase-badge');
         if (diffMs > 0) {
           const daysLeft = Math.ceil(diffMs / 86400000);
-          el.textContent = `H-${daysLeft} ke 2027`;
-          phase.textContent = `Fase Pemanasan · ${daysLeft} hari menuju 2027`;
+          el.textContent = `H-${daysLeft} ke ${targetYear}`;
+          phase.textContent = `Fase Pemanasan · ${daysLeft} hari menuju ${targetYear}`;
         } else {
           const dayOf = Math.floor((now - target) / 86400000) + 1;
-          el.textContent = `2027 · Hari ${dayOf}`;
-          phase.textContent = `Resmi 2027 · Hari ke-${dayOf}`;
+          el.textContent = `${targetYear} · Hari ${dayOf}`;
+          phase.textContent = `Resmi ${targetYear} · Hari ke-${dayOf}`;
         }
       }
 
@@ -2324,6 +2422,46 @@
         document.getElementById('header-streak').textContent = `${calcStreak()} hr`;
         updateLiveClocks();
         update2027Countdown();
+      }
+
+      function renderSettings() {
+        document.getElementById('settings-weight').value = state.profile.weight;
+        document.getElementById('settings-height').value = state.profile.height;
+        document.getElementById('settings-target-weight').value = state.profile.targetWeight;
+        document.getElementById('settings-target-year').value = state.profile.targetYear || 2027;
+      }
+
+      function renderStreakDetails() {
+        const streak = calcStreak();
+        const tiers = [
+          { min: 100, name: 'Level 5 · Api Abadi', next: null, color: '#64d2ff' },
+          { min: 30, name: 'Level 4 · Api Legenda', next: 100, color: '#bf5af2' },
+          { min: 7, name: 'Level 3 · Api Membara', next: 30, color: '#ff453a' },
+          { min: 1, name: 'Level 2 · Api Menyala', next: 7, color: '#ff9f0a' },
+          { min: 0, name: 'Level 1 · Percikan Awal', next: 1, color: '#8e8e93' }
+        ];
+        const tier = tiers.find(item => streak >= item.min);
+        const today = state.days[toDateKey(new Date())];
+        const todayPrayerCount = today ? SHOLAT_ITEMS.filter(item => today.sholat?.[item.id]).length : 0;
+        const status = today?.streakRestored
+          ? 'Streak hari ini dipulihkan; jaga kelima sholat untuk menyalakan api secara penuh.'
+          : todayPrayerCount === 5
+            ? 'Alhamdulillah, kelima sholat hari ini lengkap!'
+            : `${todayPrayerCount}/5 sholat hari ini · selesaikan kelimanya untuk menjaga api.`;
+        const persona = analyzeDiscipline();
+        document.getElementById('streak-dialog-count').textContent = `${streak} hari`;
+        document.getElementById('streak-dialog-status').textContent = status;
+        document.getElementById('streak-dialog-level').textContent = tier.next
+          ? `${tier.name} · ${tier.next - streak} hari lagi menuju level berikutnya`
+          : tier.name;
+        document.getElementById('streak-dialog-level').style.color = tier.color;
+        document.getElementById('streak-dialog-quota').textContent = `${Math.max(0, 3 - state.streakRestoreUses)} dari 3 tersisa`;
+        document.getElementById('streak-persona-name').textContent = persona
+          ? `${persona.name} · ${persona.field}`
+          : 'Mulai catat kebiasaanmu';
+        document.getElementById('streak-persona-reason').textContent = persona
+          ? persona.reason
+          : 'Kartu karakter akan muncul setelah ada catatan sholat atau habit dalam 7 hari terakhir.';
       }
 
       function renderStreakAndPersona() {
@@ -3186,6 +3324,7 @@
 
       function renderAll() {
         renderHeader();
+        renderSettings();
         if (activeTab === 'today') renderToday();
         else if (activeTab === 'islam') renderIslam();
         else if (activeTab === 'nutrition') renderNutrition();
@@ -3298,6 +3437,53 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => switchTab(el.dataset.goto)));
       document.querySelectorAll('.gsub-btn').forEach(b => b.addEventListener('click', () => switchGsub(b.dataset.gsub)));
+
+      const streakDialog = document.getElementById('streak-dialog');
+      const settingsDialog = document.getElementById('settings-dialog');
+      document.getElementById('header-streak-btn').onclick = () => {
+        renderStreakDetails();
+        streakDialog.showModal();
+      };
+      document.getElementById('open-settings-btn').onclick = () => settingsDialog.showModal();
+      document.querySelectorAll('[data-close-dialog]').forEach(button => {
+        button.onclick = () => document.getElementById(button.dataset.closeDialog).close();
+      });
+      [streakDialog, settingsDialog].forEach(dialog => {
+        dialog.addEventListener('click', event => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+      document.getElementById('streak-share-btn').onclick = sharePersonaStory;
+      document.getElementById('email-account-btn').onclick = () => {
+        document.getElementById('account-notice').textContent = 'Login email/password belum aktif karena layanan autentikasi cloud belum dikonfigurasi.';
+      };
+      document.getElementById('google-account-btn').onclick = () => {
+        document.getElementById('account-notice').textContent = 'Google Sign-In belum aktif karena proyek Firebase atau Supabase belum dikonfigurasi.';
+      };
+      ['settings-weight', 'settings-height', 'settings-target-weight', 'settings-target-year'].forEach(id => {
+        document.getElementById(id).addEventListener('change', event => {
+          const value = Number(event.target.value);
+          if (!Number.isFinite(value) || !value) {
+            showToast('Masukkan nilai profil yang valid');
+            renderSettings();
+            return;
+          }
+          const currentWeight = Math.min(150, Math.max(30, Number(document.getElementById('settings-weight').value) || state.profile.weight));
+          state.profile.weight = currentWeight;
+          state.profile.height = Math.min(230, Math.max(120, Number(document.getElementById('settings-height').value) || state.profile.height));
+          state.profile.targetWeight = Math.min(150, Math.max(40, Number(document.getElementById('settings-target-weight').value) || state.profile.targetWeight));
+          state.profile.targetYear = Math.min(2100, Math.max(2027, Math.floor(Number(document.getElementById('settings-target-year').value) || 2027)));
+          if (id === 'settings-weight') {
+            const todayKey = toDateKey(new Date());
+            const entry = state.weights.find(item => item.date === todayKey);
+            if (entry) entry.weight = currentWeight;
+            else state.weights.push({ date: todayKey, weight: currentWeight });
+          }
+          saveState();
+          renderAll();
+          showToast('Profil dan target tersimpan');
+        });
+      });
 
       document.getElementById('date-prev').onclick = () => { activeDate = shiftDateKey(activeDate, -1); renderAll(); };
       document.getElementById('date-next').onclick = () => { activeDate = shiftDateKey(activeDate, 1); renderAll(); };
@@ -3494,17 +3680,31 @@
         state.profile.weight = val; document.getElementById('weight-log-val').value = '';
         saveState(); renderAll(); showToast(`Berat badan ${val} kg tersimpan!`);
       };
-      document.getElementById('export-btn').onclick = () => {
+      function exportBackup() {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `road-to-2027-backup-${toDateKey(new Date())}.json`; a.click(); URL.revokeObjectURL(url);
         showToast('Backup JSON diunduh!');
-      };
+      }
+      document.getElementById('export-btn').onclick = exportBackup;
+      document.getElementById('settings-export-btn').onclick = exportBackup;
       document.getElementById('import-input').onchange = e => {
         const file = e.target.files[0]; if (!file) return;
         const r = new FileReader();
         r.onload = ev => {
-          try { const p = JSON.parse(ev.target.result); state = { ...getDefaultState(), ...p }; saveState(); renderAll(); showToast('Backup berhasil diimpor!'); }
+          try {
+            const p = JSON.parse(ev.target.result);
+            if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('Bentuk backup tidak valid');
+            const defaults = getDefaultState();
+            state = {
+              ...defaults,
+              ...p,
+              profile: { ...defaults.profile, ...(p.profile || {}) },
+              days: p.days && typeof p.days === 'object' ? p.days : {},
+              streakRestoreUses: Math.floor(Math.min(3, Math.max(0, Number(p.streakRestoreUses) || 0)))
+            };
+            saveState(); renderAll(); showToast('Backup berhasil diimpor!');
+          }
           catch { showToast('File JSON tidak valid'); }
         };
         r.readAsText(file); e.target.value = '';
@@ -3520,18 +3720,23 @@
       };
 
       const themeToggle = document.getElementById('theme-toggle');
+      const settingsThemeToggle = document.getElementById('settings-theme-toggle');
       function applyTheme(theme) {
         document.documentElement.dataset.theme = theme;
         const isLight = theme === 'light';
-        themeToggle.setAttribute('aria-checked', String(isLight));
-        themeToggle.setAttribute('aria-label', isLight ? 'Gunakan mode gelap' : 'Gunakan mode terang');
-        themeToggle.title = isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang';
+        [themeToggle, settingsThemeToggle].forEach(button => {
+          button.setAttribute('aria-checked', String(isLight));
+          button.setAttribute('aria-label', isLight ? 'Gunakan mode gelap' : 'Gunakan mode terang');
+          button.title = isLight ? 'Beralih ke mode gelap' : 'Beralih ke mode terang';
+        });
         try { localStorage.setItem('road2027_theme', theme); } catch (e) { console.warn(e); }
         window.dispatchEvent(new Event('themechange'));
       }
-      themeToggle.addEventListener('click', () => {
+      const toggleTheme = () => {
         applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
-      });
+      };
+      themeToggle.addEventListener('click', toggleTheme);
+      settingsThemeToggle.addEventListener('click', toggleTheme);
       applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
       window.addEventListener('resize', () => {
